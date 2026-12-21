@@ -109,6 +109,41 @@ class Matrix:
         ]
         return Matrix(result)
 
+    def determinant(self) -> float:
+        """Compute the determinant of a 1x1, 2x2, or 3x3 square matrix.
+
+        Raises:
+            ValueError: If matrix is not square or larger than 3x3.
+        """
+        if self._rows != self._cols:
+            raise ValueError(f"Determinant requires a square matrix, got {self.shape}.")
+        d = self._data
+        if self._rows == 1:
+            return d[0][0]
+        if self._rows == 2:
+            return d[0][0] * d[1][1] - d[0][1] * d[1][0]
+        if self._rows == 3:
+            return (
+                d[0][0] * (d[1][1] * d[2][2] - d[1][2] * d[2][1])
+                - d[0][1] * (d[1][0] * d[2][2] - d[1][2] * d[2][0])
+                + d[0][2] * (d[1][0] * d[2][1] - d[1][1] * d[2][0])
+            )
+        raise ValueError(f"Determinant is only supported up to 3x3, got {self.shape}.")
+
+    def is_close(self, other: "Matrix", tol: float = 1e-9) -> bool:
+        """Check approximate equality between two matrices."""
+        o = self._validate_same_shape(other)
+        return all(
+            math.isclose(self._data[r][c], o._data[r][c], abs_tol=tol)
+            for r in range(self._rows)
+            for c in range(self._cols)
+        )
+
+    def __eq__(self, other: object) -> bool:
+        """Return True if two matrices have the same shape and are approximately equal."""
+        if not isinstance(other, Matrix) or self.shape != other.shape:
+            return False
+        return self.is_close(other)
 
     def __repr__(self) -> str:
         """Return an unambiguous string representation."""

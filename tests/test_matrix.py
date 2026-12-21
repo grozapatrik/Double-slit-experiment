@@ -96,4 +96,22 @@ def test_identity_and_transpose():
     rect = Matrix([[1, 2, 3], [4, 5, 6]])
     assert rect.transpose() == Matrix([[1, 4], [2, 5], [3, 6]])
 
+def test_determinant():
+    assert math.isclose(Matrix([[7]]).determinant(), 7.0)
+    assert math.isclose(Matrix([[1, 2], [3, 4]]).determinant(), -2.0)
+    m3 = Matrix([[6, 1, 1], [4, -2, 5], [2, 8, 7]])
+    assert math.isclose(m3.determinant(), -306.0)
+
+    with pytest.raises(ValueError):
+        Matrix([[1, 2, 3], [4, 5, 6]]).determinant()
+    with pytest.raises(ValueError):
+        Matrix.identity(4).determinant()
+
+
+def test_equality():
+    a = Matrix([[1.0, 2.0], [3.0, 4.0]])
+    b = Matrix([[1.0, 2.0 + 1e-10], [3.0, 4.0]])
+    assert a == b
+    assert a != Matrix([[1.0, 2.0]])
+    assert a != "not a matrix"
 
