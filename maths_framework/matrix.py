@@ -2,6 +2,7 @@
 
 import math
 from typing import Sequence, Union
+from maths_framework.vector import Vector3D
 
 Number = Union[int, float]
 
@@ -92,3 +93,86 @@ class Matrix:
     def __str__(self) -> str:
         """Return a readable multi-line representation of the matrix."""
         return "\n".join(str(row) for row in self._data)
+
+    def _validate_same_shape(self, other: object) -> "Matrix":
+        """Ensure other is a Matrix with the exact same dimensions."""
+        if not isinstance(other, Matrix):
+            raise TypeError(f"Expected Matrix, got {type(other).__name__}.")
+        if self.shape != other.shape:
+            raise ValueError(
+                f"Matrix dimensions must match: {self.shape} vs {other.shape}."
+            )
+        return other
+
+    def __add__(self, other: "Matrix") -> "Matrix":
+        """Add two matrices of the same dimensions."""
+        o = self._validate_same_shape(other)
+        result = [
+            [self._data[r][c] + o._data[r][c] for c in range(self._cols)]
+            for r in range(self._rows)
+        ]
+        return Matrix(result)
+
+    def __sub__(self, other: "Matrix") -> "Matrix":
+        """Subtract another matrix of the same dimensions."""
+        o = self._validate_same_shape(other)
+        result = [
+            [self._data[r][c] - o._data[r][c] for c in range(self._cols)]
+            for r in range(self._rows)
+        ]
+        return Matrix(result)
+
+    def multiply_vector(self, vector: Vector3D) -> Vector3D:
+        """Multiply a 3x3 matrix by a 3D vector.
+
+        Raises:
+            TypeError: If vector is not a Vector3D.
+            ValueError: If matrix shape is not (3, 3).
+        """
+        if not isinstance(vector, Vector3D):
+            raise TypeError(f"Expected Vector3D, got {type(vector).__name__}.")
+        if self.shape != (3, 3):
+            raise ValueError(f"Matrix must be 3x3 to multiply a Vector3D, got {self.shape}.")
+
+        vx, vy, vz = vector.x, vector.y, vector.z
+        x = self._data[0][0] * vx + self._data[0][1] * vy + self._data[0][2] * vz
+        y = self._data[1][0] * vx + self._data[1][1] * vy + self._data[1][2] * vz
+        z = self._data[2][0] * vx + self._data[2][1] * vy + self._data[2][2] * vz
+        return Vector3D(x, y, z)
+
+    def __mul__(self, other: Union[Number, "Matrix", Vector3D]) -> Union["Matrix", Vector3D]:
+        """Multiply matrix by a scalar, another Matrix, or a Vector3D.
+
+        Raises:
+            TypeError: If operand type is unsupported.
+            ValueError: If matrix dimensions are incompatible for multiplication.
+        """
+        if isinstance(other, Vector3D):
+            return self.multiply_vector(other)
+
+        if isinstance(other, Matrix):
+            if self._cols != other._rows:
+                raise ValueError(
+                    f"Incompatible shapes for multiplication: {self.shape} and {other.shape}."
+                )
+            result = [
+                [
+                    sum(self._data[r][k] * other._data[k][c] for k in range(self._cols))
+                    for c in range(other._cols)
+                ]
+                for r in range(self._rows)
+            ]
+            return Matrix(result)
+
+        scalar = self._validate_scalar(other)
+        result = [
+            [self._data[r][c] * scalar for c in range(self._cols)]
+            for r in range(self._rows)
+        ]
+        return Matrix(result)
+
+    def __rmul__(self, scalar: Number) -> "Matrix":
+        """Support scalar * Matrix."""
+        return self.__mul__(scalar)
+
+    

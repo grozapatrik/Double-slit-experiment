@@ -3,6 +3,7 @@
 import math
 import pytest
 from maths_framework.matrix import Matrix
+from maths_framework.vector import Vector3D
 
 
 def test_init_properties_and_formatting():
@@ -40,3 +41,40 @@ def test_get_out_of_bounds():
         m.get(2, 0)
     with pytest.raises(IndexError):
         m.get(0, -1)
+
+def test_add_and_sub():
+    a = Matrix([[1, 2], [3, 4]])
+    b = Matrix([[5, 6], [7, 8]])
+
+    assert (a + b).to_list() == [[6.0, 8.0], [10.0, 12.0]]
+    assert (b - a).to_list() == [[4.0, 4.0], [4.0, 4.0]]
+
+    with pytest.raises(TypeError):
+        _ = a + [[1, 2], [3, 4]]
+    with pytest.raises(ValueError):
+        _ = a + Matrix([[1, 2, 3]])
+
+
+def test_multiplication():
+    a = Matrix([[1, 2, 3], [4, 5, 6]])
+    b = Matrix([[7, 8], [9, 10], [11, 12]])
+
+    assert (a * b).to_list() == [[58.0, 64.0], [139.0, 154.0]]
+    assert (a * 2).to_list() == [[2.0, 4.0, 6.0], [8.0, 10.0, 12.0]]
+    assert (2 * a).to_list() == [[2.0, 4.0, 6.0], [8.0, 10.0, 12.0]]
+
+    with pytest.raises(ValueError):
+        _ = Matrix([[1, 2]]) * Matrix([[1, 2]])
+    with pytest.raises(TypeError):
+        _ = a * "invalid"
+
+
+def test_multiply_vector():
+    rotation_z_90 = Matrix([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
+    v = Vector3D(1, 0, 5)
+    assert rotation_z_90 * v == Vector3D(0, 1, 5)
+
+    with pytest.raises(TypeError):
+        Matrix([[1, 0, 0], [0, 1, 0], [0, 0, 1]]).multiply_vector((1, 2, 3))
+    with pytest.raises(ValueError):
+        Matrix([[1, 0], [0, 1]]).multiply_vector(v)
