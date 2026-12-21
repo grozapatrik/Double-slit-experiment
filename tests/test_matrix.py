@@ -78,3 +78,22 @@ def test_multiply_vector():
         Matrix([[1, 0, 0], [0, 1, 0], [0, 0, 1]]).multiply_vector((1, 2, 3))
     with pytest.raises(ValueError):
         Matrix([[1, 0], [0, 1]]).multiply_vector(v)
+
+def test_identity_and_transpose():
+    ident = Matrix.identity(3)
+    assert ident.to_list() == [
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ]
+    assert ident.transpose() == ident
+
+    with pytest.raises(TypeError):
+        Matrix.identity(True)
+    with pytest.raises(ValueError):
+        Matrix.identity(0)
+
+    rect = Matrix([[1, 2, 3], [4, 5, 6]])
+    assert rect.transpose() == Matrix([[1, 4], [2, 5], [3, 6]])
+
+

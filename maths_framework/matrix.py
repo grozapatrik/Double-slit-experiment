@@ -86,6 +86,30 @@ class Matrix:
         """Return a deep copy of the matrix data as a nested list."""
         return [row[:] for row in self._data]
 
+    @classmethod
+    def identity(cls, size: int) -> "Matrix":
+        """Create an identity matrix of shape (size, size).
+
+        Raises:
+            TypeError: If size is not an int (or is a bool).
+            ValueError: If size is less than 1.
+        """
+        if isinstance(size, bool) or not isinstance(size, int):
+            raise TypeError(f"Matrix size must be an int, got {type(size).__name__}.")
+        if size < 1:
+            raise ValueError("Matrix size must be at least 1.")
+        data = [[1.0 if r == c else 0.0 for c in range(size)] for r in range(size)]
+        return cls(data)
+
+    def transpose(self) -> "Matrix":
+        """Return the transpose of the matrix (rows swapped with columns)."""
+        result = [
+            [self._data[r][c] for r in range(self._rows)]
+            for c in range(self._cols)
+        ]
+        return Matrix(result)
+
+
     def __repr__(self) -> str:
         """Return an unambiguous string representation."""
         return f"Matrix({self._data})"
