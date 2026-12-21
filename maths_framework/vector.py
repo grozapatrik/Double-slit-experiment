@@ -40,6 +40,13 @@ class Vector3D:
             raise ValueError(f"{name} must be a finite number.")
         return float(value)
 
+    @staticmethod
+    def _validate_vector(other: object) -> "Vector3D":
+        """Ensure the operand is a Vector3D instance."""
+        if not isinstance(other, Vector3D):
+            raise TypeError(f"Expected Vector3D, got {type(other).__name__}.")
+        return other
+
     @property
     def x(self) -> float:
         """Return the x component."""
@@ -58,6 +65,93 @@ class Vector3D:
     def to_tuple(self) -> tuple[float, float, float]:
         """Return the vector components as an (x, y, z) tuple."""
         return (self._x, self._y, self._z)
+
+    def __add__(self, other: "Vector3D") -> "Vector3D":
+        """Add two 3D vectors."""
+        o = self._validate_vector(other)
+        return Vector3D(self._x + o._x, self._y + o._y, self._z + o._z)
+
+    def __sub__(self, other: "Vector3D") -> "Vector3D":
+        """Subtract another 3D vector."""
+        o = self._validate_vector(other)
+        return Vector3D(self._x - o._x, self._y - o._y, self._z - o._z)
+
+    def __mul__(self, scalar: Number) -> "Vector3D":
+        """Multiply the vector by a scalar."""
+        s = self._validate_scalar(scalar, "scalar")
+        return Vector3D(self._x * s, self._y * s, self._z * s)
+
+    def __rmul__(self, scalar: Number) -> "Vector3D":
+        """Support scalar * Vector3D."""
+        return self.__mul__(scalar)
+
+    def __truediv__(self, scalar: Number) -> "Vector3D":
+        """Divide the vector by a non-zero scalar.
+
+        Raises:
+            ZeroDivisionError: If scalar is zero.
+        """
+        s = self._validate_scalar(scalar, "scalar")
+        if s == 0.0:
+            raise ZeroDivisionError("Cannot divide a vector by zero.")
+        return Vector3D(self._x / s, self._y / s, self._z / s)
+
+    def __neg__(self) -> "Vector3D":
+        """Return the negated vector (-v)."""
+        return Vector3D(-self._x, -self._y, -self._z)
+
+    def dot(self, other: "Vector3D") -> float:
+        """Compute the dot product (v · other)."""
+        o = self._validate_vector(other)
+        return self._x * o._x + self._y * o._y + self._z * o._z
+
+    def cross(self, other: "Vector3D") -> "Vector3D":
+        """Compute the cross product (v × other)."""
+        o = self._validate_vector(other)
+        return Vector3D(
+            self._y * o._z - self._z * o._y,
+            self._z * o._x - self._x * o._z,
+            self._x * o._y - self._y * o._x,
+        )
+
+    def magnitude_squared(self) -> float:
+        """Return |v|^2."""
+        return self.dot(self)
+
+    def magnitude(self) -> float:
+        """Return the Euclidean length |v|."""
+        return math.sqrt(self.magnitude_squared())
+
+    def normalize(self) -> "Vector3D":
+        """Return the unit vector pointing in the same direction.
+
+        Raises:
+            ValueError: If normalizing the zero vector.
+        """
+        mag = self.magnitude()
+        if mag == 0.0:
+            raise ValueError("Cannot normalize a zero vector.")
+        return self / mag
+
+    def distance_to(self, other: "Vector3D") -> float:
+        """Compute the Euclidean distance to another 3D point/vector."""
+        o = self._validate_vector(other)
+        return (self - o).magnitude()
+
+    def is_close(self, other: "Vector3D", tol: float = 1e-9) -> bool:
+        """Check approximate equality between two vectors."""
+        o = self._validate_vector(other)
+        return (
+            math.isclose(self._x, o._x, abs_tol=tol)
+            and math.isclose(self._y, o._y, abs_tol=tol)
+            and math.isclose(self._z, o._z, abs_tol=tol)
+        )
+
+    def __eq__(self, other: object) -> bool:
+        """Return True if two vectors are approximately equal."""
+        if not isinstance(other, Vector3D):
+            return False
+        return self.is_close(other)
 
     def __repr__(self) -> str:
         """Return an unambiguous string representation."""
