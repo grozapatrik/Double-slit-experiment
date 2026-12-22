@@ -15,6 +15,8 @@ from maths_framework.wave_math import (
     superpose_waves,
     double_slit_intensity,
     single_slit_envelope,
+    compute_screen_profile,
+    normalize_values,
 )
 
 
@@ -153,3 +155,52 @@ def test_double_slit_intensity_destructive():
         slit1, slit2, target, wavelength=1.0, slit_width=0.01, detector_enabled=True
     )
     assert quantum < classical
+
+def test_normalize_values():
+    assert normalize_values([0.0, 2.0, 4.0]) == [0.0, 0.5, 1.0]
+    assert normalize_values([0.0, 0.0, 0.0]) == [0.0, 0.0, 0.0]
+
+    with pytest.raises(TypeError):
+        normalize_values("not a list")
+    with pytest.raises(ValueError):
+        normalize_values([])
+    with pytest.raises(ValueError):
+        normalize_values([1.0, -2.0])
+
+
+def test_compute_screen_profile():
+    positions, intensities = compute_screen_profile(
+        slit_separation=2.0,
+        screen_distance=10.0,
+        screen_width=8.0,
+        num_points=5,
+        wavelength=0.5,
+        slit_width=0.2,
+        detector_enabled=False,
+        normalize=True,
+    )
+    assert len(positions) == 5
+    assert len(intensities) == 5
+    assert math.isclose(positions[0], -4.0)
+    assert math.isclose(positions[-1], 4.0)
+    assert math.isclose(max(intensities), 1.0)
+    # Profile must be symmetric around y = 0.
+    assert math.isclose(intensities[0], intensities[-1], rel_tol=1e-9)
+
+    _, raw_intensities = compute_screen_profile(
+        slit_separation=2.0,
+        screen_distance=10.0,
+        screen_width=8.0,
+        num_points=3,
+        wavelength=0.5,
+        slit_width=0.2,
+        normalize=False,
+    )
+    assert all(val >= 0.0 for val in raw_intensities)
+
+    with pytest.raises(TypeError):
+        compute_screen_profile(2.0, 10.0, 8.0, True, 0.5, 0.2)
+    with pytest.raises(ValueError):
+        compute_screen_profile(2.0, 10.0, 8.0, 1, 0.5, 0.2)
+    with pytest.raises(TypeError):
+        compute_screen_profile(2.0, 10.0, 8.0, 5, 0.5, 0.2, normalize="yes")

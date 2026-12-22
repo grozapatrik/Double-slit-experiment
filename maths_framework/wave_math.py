@@ -223,3 +223,99 @@ def double_slit_intensity(
 
     total_psi = superpose_waves([psi1, psi2])
     return intensity_from_amplitude(total_psi)
+
+def normalize_values(values: Sequence[Number]) -> list[float]:
+    """Normalize a sequence of non-negative values to the [0.0, 1.0] range.
+
+    If all values are zero, returns a list of zeros of the same length.
+
+    Args:
+        values: Non-empty sequence of non-negative real numbers.
+
+    Returns:
+        A list of normalized float values in [0.0, 1.0].
+
+    Raises:
+        TypeError: If values is not a list or tuple, or contains non-numeric items.
+        ValueError: If values is empty or contains negative, NaN, or infinite numbers.
+    """
+    if not isinstance(values, (list, tuple)):
+        raise TypeError("values must be a list or tuple of numbers.")
+    if len(values) == 0:
+        raise ValueError("values cannot be empty.")
+
+    validated = [_validate_non_negative_number(v, "value") for v in values]
+    max_val = max(validated)
+    if max_val == 0.0:
+        return [0.0 for _ in validated]
+    return [v / max_val for v in validated]
+
+
+def compute_screen_profile(
+    slit_separation: Number,
+    screen_distance: Number,
+    screen_width: Number,
+    num_points: int,
+    wavelength: Number,
+    slit_width: Number,
+    detector_enabled: bool = False,
+    normalize: bool = True,
+) -> tuple[list[float], list[float]]:
+    """Compute the 1D intensity profile across the observation screen along the Y axis.
+
+    The two slits are positioned at (0, -d/2, 0) and (0, +d/2, 0), and the screen
+    lies parallel to the Y axis at z = screen_distance.
+
+    Args:
+        slit_separation: Positive distance d between the two slit centers.
+        screen_distance: Positive distance L from the slits plane to the screen.
+        screen_width: Positive total width of the observation screen along Y.
+        num_points: Integer number of sampling points (>= 2).
+        wavelength: Positive wavelength of the wave.
+        slit_width: Positive width of each slit.
+        detector_enabled: If True, disables interference (classical sum).
+        normalize: If True, normalizes intensities to [0.0, 1.0].
+
+    Returns:
+        A tuple (positions_y, intensities).
+
+    Raises:
+        TypeError: If num_points is not an int (or is a bool), or flags are not bool.
+        ValueError: If num_points < 2 or any physical dimension is not positive.
+    """
+    d = _validate_positive_number(slit_separation, "slit_separation")
+    dist = _validate_positive_number(screen_distance, "screen_distance")
+    width = _validate_positive_number(screen_width, "screen_width")
+    if isinstance(num_points, bool) or not isinstance(num_points, int):
+        raise TypeError(f"num_points must be an int, got {type(num_points).__name__}.")
+    if num_points < 2:
+        raise ValueError("num_points must be at least 2.")
+    if not isinstance(normalize, bool):
+        raise TypeError(f"normalize must be a bool, got {type(normalize).__name__}.")
+
+    slit1 = Vector3D(0.0, -d / 2.0, 0.0)
+    slit2 = Vector3D(0.0, d / 2.0, 0.0)
+
+    half_width = width / 2.0
+    step = width / (num_points - 1)
+
+    positions: list[float] = []
+    intensities: list[float] = []
+    for i in range(num_points):
+        y = -half_width + i * step
+        target = Vector3D(0.0, y, dist)
+        intensity = double_slit_intensity(
+            slit1,
+            slit2,
+            target,
+            wavelength=wavelength,
+            slit_width=slit_width,
+            detector_enabled=detector_enabled,
+        )
+        positions.append(y)
+        intensities.append(intensity)
+
+    if normalize:
+        intensities = normalize_values(intensities)
+
+    return positions, intensities
