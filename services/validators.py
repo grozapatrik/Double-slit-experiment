@@ -43,4 +43,18 @@ def parse_float(raw_value: Union[str, Number], name: str) -> float:
         raise ValidationError(f"{name} must be a finite number.")
     return value
 
+def validate_range(
+    raw_value: Union[str, Number],
+    name: str,
+    min_value: float,
+    max_value: float,
+) -> float:
+    """Parse a float and ensure it lies within [min_value, max_value]."""
+    value = parse_float(raw_value, name)
+    if value < min_value or value > max_value:
+        raise ValidationError(
+            f"{name} must be between {min_value} and {max_value}, got {value}."
+        )
+    return value
+
 

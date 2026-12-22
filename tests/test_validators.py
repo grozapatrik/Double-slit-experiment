@@ -1,0 +1,38 @@
+"""Unit tests for simulation input validators."""
+
+import math
+import pytest
+
+from services.validators import (
+    ValidationError,
+    parse_float,
+    validate_range,
+)
+
+
+def test_parse_float_valid():
+    assert parse_float(5, "wavelength") == 5.0
+    assert parse_float(2.5, "wavelength") == 2.5
+    assert parse_float(" 3,75 ", "wavelength") == 3.75
+
+
+def test_parse_float_invalid():
+    with pytest.raises(ValidationError):
+        parse_float(True, "x")
+    with pytest.raises(ValidationError):
+        parse_float("   ", "x")
+    with pytest.raises(ValidationError):
+        parse_float("abc", "x")
+    with pytest.raises(ValidationError):
+        parse_float([1.0], "x")
+    with pytest.raises(ValidationError):
+        parse_float(math.inf, "x")
+    with pytest.raises(ValidationError):
+        parse_float(math.nan, "x")
+
+def test_validate_range():
+    assert validate_range("1.5", "distance", 1.0, 10.0) == 1.5
+    with pytest.raises(ValidationError):
+        validate_range(0.5, "distance", 1.0, 10.0)
+    with pytest.raises(ValidationError):
+        validate_range(12.0, "distance", 1.0, 10.0)
