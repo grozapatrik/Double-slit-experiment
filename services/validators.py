@@ -57,4 +57,33 @@ def validate_range(
         )
     return value
 
+def validate_int_range(
+    raw_value: Union[str, int],
+    name: str,
+    min_value: int,
+    max_value: int,
+) -> int:
+    """Parse an integer and ensure it lies within [min_value, max_value]."""
+    if isinstance(raw_value, bool):
+        raise ValidationError(f"{name} must be an integer, not a boolean.")
+
+    if isinstance(raw_value, int):
+        value = raw_value
+    elif isinstance(raw_value, str):
+        text = raw_value.strip()
+        if not text:
+            raise ValidationError(f"{name} cannot be empty.")
+        try:
+            value = int(text)
+        except ValueError as exc:
+            raise ValidationError(f"{name} must be a valid integer, got '{raw_value}'.") from exc
+    else:
+        raise ValidationError(f"{name} must be an integer or integer string.")
+
+    if value < min_value or value > max_value:
+        raise ValidationError(
+            f"{name} must be between {min_value} and {max_value}, got {value}."
+        )
+    return value
+
 

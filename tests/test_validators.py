@@ -7,6 +7,7 @@ from services.validators import (
     ValidationError,
     parse_float,
     validate_range,
+    validate_int_range,
 )
 
 
@@ -36,3 +37,21 @@ def test_validate_range():
         validate_range(0.5, "distance", 1.0, 10.0)
     with pytest.raises(ValidationError):
         validate_range(12.0, "distance", 1.0, 10.0)
+
+
+def test_validate_int_range():
+    assert validate_int_range(100, "points", 10, 500) == 100
+    assert validate_int_range(" 50 ", "points", 10, 500) == 50
+
+    with pytest.raises(ValidationError):
+        validate_int_range(False, "points", 10, 500)
+    with pytest.raises(ValidationError):
+        validate_int_range("", "points", 10, 500)
+    with pytest.raises(ValidationError):
+        validate_int_range("12.5", "points", 10, 500)
+    with pytest.raises(ValidationError):
+        validate_int_range(12.5, "points", 10, 500)
+    with pytest.raises(ValidationError):
+        validate_int_range(5, "points", 10, 500)
+    with pytest.raises(ValidationError):
+        validate_int_range(600, "points", 10, 500)
