@@ -1,0 +1,46 @@
+"""Input validation utilities for the double-slit simulation parameters."""
+
+import math
+from typing import Union
+
+Number = Union[int, float]
+
+
+class ValidationError(ValueError):
+    """Raised when a user-supplied simulation parameter is invalid."""
+
+
+def parse_float(raw_value: Union[str, Number], name: str) -> float:
+    """Parse and validate a raw input value into a finite float.
+
+    Args:
+        raw_value: Input from GUI or caller (string, int, or float; not bool).
+        name: Human-readable parameter name for error messages.
+
+    Returns:
+        The parsed finite float value.
+
+    Raises:
+        ValidationError: If the value cannot be parsed or is not finite.
+    """
+    if isinstance(raw_value, bool):
+        raise ValidationError(f"{name} must be a number, not a boolean.")
+
+    if isinstance(raw_value, (int, float)):
+        value = float(raw_value)
+    elif isinstance(raw_value, str):
+        text = raw_value.strip().replace(",", ".")
+        if not text:
+            raise ValidationError(f"{name} cannot be empty.")
+        try:
+            value = float(text)
+        except ValueError as exc:
+            raise ValidationError(f"{name} must be a valid number, got '{raw_value}'.") from exc
+    else:
+        raise ValidationError(f"{name} must be a number or numeric string.")
+
+    if not math.isfinite(value):
+        raise ValidationError(f"{name} must be a finite number.")
+    return value
+
+
