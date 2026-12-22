@@ -13,6 +13,8 @@ from maths_framework.wave_math import (
     intensity_from_amplitude,
     sinc,
     superpose_waves,
+    double_slit_intensity,
+    single_slit_envelope,
 )
 
 
@@ -103,3 +105,51 @@ def test_sinc():
         sinc("0")
     with pytest.raises(ValueError):
         sinc(math.nan)
+
+def test_single_slit_envelope():
+    slit = Vector3D(0, 0, 0)
+    # Straight ahead (y = 0) -> sin(theta) = 0 -> sinc(0) = 1.0
+    assert math.isclose(
+        single_slit_envelope(slit, Vector3D(0, 0, 10), slit_width=1.0, wavelength=0.5),
+        1.0,
+    )
+
+    with pytest.raises(TypeError):
+        single_slit_envelope((0, 0, 0), Vector3D(0, 0, 1), slit_width=1.0, wavelength=0.5)
+    with pytest.raises(ValueError):
+        single_slit_envelope(slit, slit, slit_width=1.0, wavelength=0.5)
+
+
+def test_double_slit_intensity_constructive_and_detector():
+    slit1 = Vector3D(0, -1, 0)
+    slit2 = Vector3D(0, 1, 0)
+    center = Vector3D(0, 0, 10)
+
+    # Equal distances -> waves arrive in phase -> quantum intensity is 2x classical intensity.
+    quantum = double_slit_intensity(
+        slit1, slit2, center, wavelength=0.5, slit_width=0.2, detector_enabled=False
+    )
+    classical = double_slit_intensity(
+        slit1, slit2, center, wavelength=0.5, slit_width=0.2, detector_enabled=True
+    )
+    assert math.isclose(quantum, 2.0 * classical, rel_tol=1e-9)
+
+    with pytest.raises(TypeError):
+        double_slit_intensity(
+            slit1, slit2, center, wavelength=0.5, slit_width=0.2, detector_enabled="yes"
+        )
+
+
+def test_double_slit_intensity_destructive():
+    # Choose distances that differ by half a wavelength (0.5) -> waves cancel out.
+    slit1 = Vector3D(0, 0, 0)
+    slit2 = Vector3D(0, 0.5, 0)
+    target = Vector3D(0, 10, 0)
+    # Distance1 = 10.0, Distance2 = 9.5 -> delta = 0.5 = wavelength / 2
+    quantum = double_slit_intensity(
+        slit1, slit2, target, wavelength=1.0, slit_width=0.01, detector_enabled=False
+    )
+    classical = double_slit_intensity(
+        slit1, slit2, target, wavelength=1.0, slit_width=0.01, detector_enabled=True
+    )
+    assert quantum < classical

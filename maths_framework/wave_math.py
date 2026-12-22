@@ -139,3 +139,87 @@ def sinc(x: Number) -> float:
     if abs(x) < 1e-12:
         return 1.0
     return math.sin(float(x)) / float(x)
+
+def single_slit_envelope(
+    slit_center: Vector3D,
+    target: Vector3D,
+    slit_width: Number,
+    wavelength: Number,
+) -> float:
+    """Compute the single-slit diffraction envelope sinc(pi * a * sin(theta) / lambda).
+
+    Assumes the slit separation and screen transverse axis lie along the Y axis.
+
+    Args:
+        slit_center: 3D position of the slit center.
+        target: 3D position on the observation screen.
+        slit_width: Positive width a of the slit.
+        wavelength: Positive wavelength lambda.
+
+    Returns:
+        Diffraction envelope factor in [-1, 1].
+
+    Raises:
+        TypeError: If slit_center/target are not Vector3D or numeric inputs are invalid.
+        ValueError: If slit_width <= 0, wavelength <= 0, or target equals slit_center.
+    """
+    if not isinstance(slit_center, Vector3D) or not isinstance(target, Vector3D):
+        raise TypeError("slit_center and target must be Vector3D instances.")
+
+    width = _validate_positive_number(slit_width, "slit_width")
+    lam = _validate_positive_number(wavelength, "wavelength")
+    distance = slit_center.distance_to(target)
+    if distance == 0.0:
+        raise ValueError("target position cannot coincide with slit_center.")
+
+    sin_theta = (target.y - slit_center.y) / distance
+    beta = (math.pi * width * sin_theta) / lam
+    return sinc(beta)
+
+
+def double_slit_intensity(
+    slit1: Vector3D,
+    slit2: Vector3D,
+    target: Vector3D,
+    wavelength: Number,
+    slit_width: Number,
+    detector_enabled: bool = False,
+) -> float:
+    """Compute the light/particle intensity at a 3D target point behind two slits.
+
+    When detector_enabled is False, waves superpose coherently (quantum interference):
+        I = |psi_1 + psi_2|^2
+    When detector_enabled is True, which-path information destroys interference:
+        I = |psi_1|^2 + |psi_2|^2
+
+    Args:
+        slit1: 3D center position of the first slit.
+        slit2: 3D center position of the second slit.
+        target: 3D position on the observation screen.
+        wavelength: Positive wavelength of the wave.
+        slit_width: Positive width of each slit.
+        detector_enabled: If True, disables interference (classical sum).
+
+    Returns:
+        Non-negative real intensity value at the target point.
+
+    Raises:
+        TypeError: If detector_enabled is not a bool or arguments have invalid types.
+        ValueError: If wavelength/slit_width are not positive or target coincides with a slit.
+    """
+    if not isinstance(detector_enabled, bool):
+        raise TypeError(
+            f"detector_enabled must be a bool, got {type(detector_enabled).__name__}."
+        )
+
+    env1 = single_slit_envelope(slit1, target, slit_width, wavelength)
+    env2 = single_slit_envelope(slit2, target, slit_width, wavelength)
+
+    psi1 = spherical_wave_amplitude(slit1, target, wavelength, amplitude=abs(env1))
+    psi2 = spherical_wave_amplitude(slit2, target, wavelength, amplitude=abs(env2))
+
+    if detector_enabled:
+        return intensity_from_amplitude(psi1) + intensity_from_amplitude(psi2)
+
+    total_psi = superpose_waves([psi1, psi2])
+    return intensity_from_amplitude(total_psi)
