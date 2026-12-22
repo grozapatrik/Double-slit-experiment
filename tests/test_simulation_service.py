@@ -3,7 +3,7 @@
 import math
 import pytest
 
-from services.simulation_models import SimulationParameters
+from services.simulation_models import SimulationParameters, SimulationResult
 from services.simulation_service import SimulationService
 from services.validators import ValidationError
 
@@ -24,3 +24,37 @@ def test_run_simulation_quantum_and_detector():
 
     with pytest.raises(ValidationError):
         service.run_simulation("invalid")  # type: ignore[arg-type]
+
+def test_sample_particle_impacts():
+    service = SimulationService()
+    params = SimulationParameters(num_points=30, screen_distance=12.0)
+    result = service.run_simulation(params)
+
+    impacts = service.sample_particle_impacts(result, count=25, screen_height=4.0, seed=42)
+    assert len(impacts) == 25
+    for impact in impacts:
+        assert math.isclose(impact.position.z, 12.0)
+        assert -2.0 <= impact.position.x <= 2.0
+        assert 0.0 <= impact.intensity_at_hit <= 1.0
+
+    impacts_repeat = service.sample_particle_impacts(
+        result, count=25, screen_height=4.0, seed=42
+    )
+    assert impacts[0].position == impacts_repeat[0].position
+
+    zero_result = SimulationResult(
+        parameters=params,
+        positions_y=[-1.0, 0.0, 1.0],
+        quantum_intensities=[0.0, 0.0, 0.0],
+        classical_intensities=[0.0, 0.0, 0.0],
+        active_intensities=[0.0, 0.0, 0.0],
+    )
+    fallback_impacts = service.sample_particle_impacts(zero_result, count=5, seed=1)
+    assert len(fallback_impacts) == 5
+
+    with pytest.raises(ValidationError):
+        service.sample_particle_impacts("invalid", count=5)  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        service.sample_particle_impacts(result, count=0)
+    with pytest.raises(ValidationError):
+        service.sample_particle_impacts(result, count=5, screen_height=0.1)
