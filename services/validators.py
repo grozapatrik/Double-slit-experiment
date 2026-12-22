@@ -86,4 +86,15 @@ def validate_int_range(
         )
     return value
 
+def validate_slit_geometry(slit_width: float, slit_separation: float) -> None:
+    """Ensure the two slits do not overlap physically.
+
+    Raises:
+        ValidationError: If slit_width >= slit_separation.
+    """
+    if slit_width >= slit_separation:
+        raise ValidationError(
+            f"Slit width ({slit_width}) must be smaller than slit separation ({slit_separation})."
+        )
+
 

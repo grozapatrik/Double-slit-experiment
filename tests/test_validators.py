@@ -8,6 +8,7 @@ from services.validators import (
     parse_float,
     validate_range,
     validate_int_range,
+    validate_slit_geometry,
 )
 
 
@@ -55,3 +56,10 @@ def test_validate_int_range():
         validate_int_range(5, "points", 10, 500)
     with pytest.raises(ValidationError):
         validate_int_range(600, "points", 10, 500)
+
+def test_validate_slit_geometry():
+    validate_slit_geometry(0.2, 2.0)
+    with pytest.raises(ValidationError):
+        validate_slit_geometry(2.0, 2.0)
+    with pytest.raises(ValidationError):
+        validate_slit_geometry(2.5, 2.0)
