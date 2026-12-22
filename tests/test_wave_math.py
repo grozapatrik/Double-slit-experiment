@@ -10,6 +10,9 @@ from maths_framework.wave_math import (
     _validate_positive_number,
     spherical_wave_amplitude,
     wave_number,
+    intensity_from_amplitude,
+    sinc,
+    superpose_waves,
 )
 
 
@@ -65,3 +68,38 @@ def test_spherical_wave_amplitude_validation():
         spherical_wave_amplitude(origin, Vector3D(1, 0, 0), wavelength=1.0, phase_offset=math.inf)
     with pytest.raises(ValueError):
         spherical_wave_amplitude(origin, origin, wavelength=1.0)
+
+def test_superpose_waves():
+    w1 = ComplexNumber(1.0, 2.0)
+    w2 = ComplexNumber(3.0, -5.0)
+    assert superpose_waves([w1, w2]) == ComplexNumber(4.0, -3.0)
+    assert superpose_waves([]) == ComplexNumber(0.0, 0.0)
+
+    # Destructive interference cancels out.
+    assert superpose_waves([w1, -w1]) == ComplexNumber(0.0, 0.0)
+
+    with pytest.raises(TypeError):
+        superpose_waves("not a sequence")
+    with pytest.raises(TypeError):
+        superpose_waves([w1, 1.0])
+
+
+def test_intensity_from_amplitude():
+    assert math.isclose(intensity_from_amplitude(ComplexNumber(3.0, 4.0)), 25.0)
+    assert math.isclose(intensity_from_amplitude(ComplexNumber(0.0, 0.0)), 0.0)
+    with pytest.raises(TypeError):
+        intensity_from_amplitude(3.0)
+
+
+def test_sinc():
+    assert math.isclose(sinc(0.0), 1.0)
+    assert math.isclose(sinc(1e-15), 1.0)
+    assert math.isclose(sinc(math.pi / 2), 2.0 / math.pi)
+    assert math.isclose(sinc(math.pi), 0.0, abs_tol=1e-12)
+
+    with pytest.raises(TypeError):
+        sinc(True)
+    with pytest.raises(TypeError):
+        sinc("0")
+    with pytest.raises(ValueError):
+        sinc(math.nan)
