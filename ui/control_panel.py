@@ -2,6 +2,8 @@
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -10,6 +12,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from services.simulation_models import ParticleType, SimulationMode
 
 
 class ControlPanel(QWidget):
@@ -21,7 +25,7 @@ class ControlPanel(QWidget):
     ghost_curve_toggled = pyqtSignal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        """Build the base layout, title, and geometry sliders of the control panel."""
+        """Build the layout, geometry sliders, and quantum setup controls."""
         super().__init__(parent)
         self.setFixedWidth(310)
 
@@ -78,6 +82,34 @@ class ControlPanel(QWidget):
         )
 
         self.root_layout.addWidget(geom_group)
+
+        # --- Quantum Setup Group ---
+        quantum_group = QGroupBox("Quantum Setup")
+        quantum_layout = QFormLayout(quantum_group)
+
+        self.particle_combo = QComboBox()
+        self.particle_combo.addItem("Photon (visible color)", ParticleType.PHOTON)
+        self.particle_combo.addItem("Electron", ParticleType.ELECTRON)
+        self.particle_combo.addItem("Neutron", ParticleType.NEUTRON)
+        quantum_layout.addRow("Source:", self.particle_combo)
+
+        self.mode_combo = QComboBox()
+        self.mode_combo.addItem("Both (Wave + Particles)", SimulationMode.BOTH)
+        self.mode_combo.addItem("Wave Only", SimulationMode.WAVE)
+        self.mode_combo.addItem("Particles Only", SimulationMode.PARTICLE)
+        quantum_layout.addRow("Display mode:", self.mode_combo)
+
+        self.detector_checkbox = QCheckBox("Enable which-path detector")
+        self.detector_checkbox.setToolTip(
+            "When enabled, measuring which slit each particle takes destroys interference."
+        )
+        quantum_layout.addRow(self.detector_checkbox)
+
+        self.ghost_checkbox = QCheckBox("Show classical comparison curve")
+        self.ghost_checkbox.setChecked(True)
+        quantum_layout.addRow(self.ghost_checkbox)
+
+        self.root_layout.addWidget(quantum_group)
         self.root_layout.addStretch()
 
     @staticmethod
