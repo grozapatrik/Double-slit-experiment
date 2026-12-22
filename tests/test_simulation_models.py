@@ -1,7 +1,13 @@
 """Unit tests for simulation data models."""
 
-from services.simulation_models import ParticleType, SimulationMode
+import pytest
 
+from services.simulation_models import (
+    ParticleType,
+    SimulationMode,
+    SimulationParameters,
+)
+from services.validators import ValidationError
 
 def test_enums():
     assert ParticleType.PHOTON.value == "photon"
@@ -11,3 +17,27 @@ def test_enums():
     assert SimulationMode.WAVE.value == "wave"
     assert SimulationMode.PARTICLE.value == "particle"
     assert SimulationMode.BOTH.value == "both"
+
+def test_default_simulation_parameters():
+    params = SimulationParameters()
+    assert params.wavelength == 0.5
+    assert params.slit_separation == 2.0
+    assert params.slit_width == 0.3
+    assert params.detector_enabled is False
+    assert params.particle_type == ParticleType.PHOTON
+    assert params.mode == SimulationMode.BOTH
+
+
+def test_simulation_parameters_validation():
+    with pytest.raises(ValidationError):
+        SimulationParameters(wavelength=0.0)
+    with pytest.raises(ValidationError):
+        SimulationParameters(slit_width=2.0, slit_separation=2.0)
+    with pytest.raises(ValidationError):
+        SimulationParameters(num_points=5)
+    with pytest.raises(ValidationError):
+        SimulationParameters(detector_enabled="yes")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        SimulationParameters(particle_type="photon")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        SimulationParameters(mode="wave")  # type: ignore[arg-type]
