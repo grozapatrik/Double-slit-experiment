@@ -4,6 +4,8 @@ from enum import Enum
 
 from dataclasses import dataclass
 
+from maths_framework.vector import Vector3D
+
 from services.validators import (
     ValidationError,
     validate_int_range,
@@ -76,3 +78,21 @@ class SimulationParameters:
             raise ValidationError("mode must be a SimulationMode enum member.")
 
         validate_slit_geometry(self.slit_width, self.slit_separation)
+
+@dataclass(frozen=True)
+class ParticleImpact:
+    """Represents a single particle hit on the observation screen."""
+
+    position: Vector3D
+    intensity_at_hit: float
+
+
+@dataclass(frozen=True)
+class SimulationResult:
+    """Output produced by the simulation service for the GUI layer."""
+
+    parameters: SimulationParameters
+    positions_y: list[float]
+    quantum_intensities: list[float]
+    classical_intensities: list[float]
+    active_intensities: list[float]

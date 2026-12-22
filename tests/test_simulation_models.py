@@ -2,10 +2,13 @@
 
 import pytest
 
+from maths_framework.vector import Vector3D
 from services.simulation_models import (
+    ParticleImpact,
     ParticleType,
     SimulationMode,
     SimulationParameters,
+    SimulationResult,
 )
 from services.validators import ValidationError
 
@@ -41,3 +44,20 @@ def test_simulation_parameters_validation():
         SimulationParameters(particle_type="photon")  # type: ignore[arg-type]
     with pytest.raises(ValidationError):
         SimulationParameters(mode="wave")  # type: ignore[arg-type]
+
+
+def test_impact_and_result_models():
+    params = SimulationParameters(num_points=20)
+    impact = ParticleImpact(position=Vector3D(0.0, 0.5, 10.0), intensity_at_hit=0.9)
+    assert impact.position == Vector3D(0.0, 0.5, 10.0)
+    assert impact.intensity_at_hit == 0.9
+
+    result = SimulationResult(
+        parameters=params,
+        positions_y=[0.0, 1.0],
+        quantum_intensities=[1.0, 0.2],
+        classical_intensities=[0.5, 0.5],
+        active_intensities=[1.0, 0.2],
+    )
+    assert result.parameters == params
+    assert len(result.positions_y) == 2
