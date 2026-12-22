@@ -1,7 +1,7 @@
 """Core simulation service orchestrating the double-slit experiment."""
 
 from maths_framework.wave_math import compute_screen_profile
-from services.simulation_models import SimulationParameters, SimulationResult
+from services.simulation_models import ParticleType, SimulationParameters, SimulationResult
 from services.validators import ValidationError
 
 import random
@@ -88,3 +88,35 @@ class SimulationService:
                 )
             )
         return impacts
+    @staticmethod
+    def get_particle_color(
+        particle_type: ParticleType,
+        wavelength: float,
+    ) -> tuple[float, float, float]:
+        """Map particle type and wavelength to an RGB color tuple in [0.0, 1.0]."""
+        if not isinstance(particle_type, ParticleType):
+            raise ValidationError("particle_type must be a ParticleType enum member.")
+        lam = validate_range(wavelength, "wavelength", 0.05, 2.0)
+
+        if particle_type == ParticleType.ELECTRON:
+            return (0.2, 0.8, 1.0)
+        if particle_type == ParticleType.NEUTRON:
+            return (0.95, 0.75, 0.2)
+
+        t = (lam - 0.05) / (2.0 - 0.05)
+        nm = 380.0 + t * (700.0 - 380.0)
+
+        if nm < 440.0:
+            r, g, b = -(nm - 440.0) / 60.0, 0.0, 1.0
+        elif nm < 490.0:
+            r, g, b = 0.0, (nm - 440.0) / 50.0, 1.0
+        elif nm < 510.0:
+            r, g, b = 0.0, 1.0, -(nm - 510.0) / 20.0
+        elif nm < 580.0:
+            r, g, b = (nm - 510.0) / 70.0, 1.0, 0.0
+        elif nm < 645.0:
+            r, g, b = 1.0, -(nm - 645.0) / 65.0, 0.0
+        else:
+            r, g, b = 1.0, 0.0, 0.0
+
+        return (r, g, b)

@@ -3,7 +3,7 @@
 import math
 import pytest
 
-from services.simulation_models import SimulationParameters, SimulationResult
+from services.simulation_models import ParticleType, SimulationParameters, SimulationResult
 from services.simulation_service import SimulationService
 from services.validators import ValidationError
 
@@ -58,3 +58,19 @@ def test_sample_particle_impacts():
         service.sample_particle_impacts(result, count=0)
     with pytest.raises(ValidationError):
         service.sample_particle_impacts(result, count=5, screen_height=0.1)
+
+def test_get_particle_color():
+    service = SimulationService()
+    assert service.get_particle_color(ParticleType.ELECTRON, 0.5) == (0.2, 0.8, 1.0)
+    assert service.get_particle_color(ParticleType.NEUTRON, 0.5) == (0.95, 0.75, 0.2)
+
+    for wl in (0.1, 0.5, 0.8, 1.0, 1.4, 1.9):
+        r, g, b = service.get_particle_color(ParticleType.PHOTON, wl)
+        assert 0.0 <= r <= 1.0
+        assert 0.0 <= g <= 1.0
+        assert 0.0 <= b <= 1.0
+
+    with pytest.raises(ValidationError):
+        service.get_particle_color("photon", 0.5)  # type: ignore[arg-type]
+    with pytest.raises(ValidationError):
+        service.get_particle_color(ParticleType.PHOTON, 5.0)
