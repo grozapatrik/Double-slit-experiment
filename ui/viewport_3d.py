@@ -1,22 +1,24 @@
 """3D OpenGL viewport for visualizing the double-slit experiment."""
 
 import math
+import random
 
 import numpy as np
 import pyqtgraph.opengl as gl
+from PyQt6.QtGui import QVector3D
 
 from services.simulation_models import ParticleImpact, SimulationMode, SimulationResult
 
 
 class Viewport3D(gl.GLViewWidget):
-    """Interactive 3D scene rendering the emitter, double-slit barrier, waves, and screen."""
+    """Interactive 3D scene rendering the emitter, double-slit barrier, waves, particles, and screen."""
 
     def __init__(self, parent=None) -> None:
         """Initialize the OpenGL viewport and all 3D visual elements."""
         super().__init__(parent)
         self.setBackgroundColor("#0d1117")
         self.setCameraPosition(distance=24, elevation=22, azimuth=-42)
-        self.opts["center"] = gl.Vector(0.0, 0.0, 4.0)
+        self.opts["center"] = QVector3D(0.0, 0.0, 4.0)
 
         self._current_result: SimulationResult | None = None
         self._show_ghost_curve: bool = True
@@ -24,6 +26,10 @@ class Viewport3D(gl.GLViewWidget):
         self._current_color: tuple[float, float, float] = (0.3, 0.85, 1.0)
         self._impact_points: list[list[float]] = []
         self._impact_colors: list[list[float]] = []
+
+        # Particles currently traveling from emitter -> slit -> screen
+        # Each dict stores: target, slit_y, progress, speed, delay, rgb, alpha
+        self._in_flight: list[dict] = []
 
         # Floor grid for spatial reference
         grid = gl.GLGridItem()
@@ -76,6 +82,10 @@ class Viewport3D(gl.GLViewWidget):
         self._wave_slit2 = gl.GLLinePlotItem(width=2.0, mode="line_strip")
         self.addItem(self._wave_slit1)
         self.addItem(self._wave_slit2)
+
+        # Moving particles traveling through 3D space
+        self._flight_scatter = gl.GLScatterPlotItem(size=8, pxMode=True)
+        self.addItem(self._flight_scatter)
 
         # Accumulated particle hits on the screen
         self._impacts_scatter = gl.GLScatterPlotItem(size=6, pxMode=True)
@@ -252,27 +262,50 @@ class Viewport3D(gl.GLViewWidget):
                 pos=np.empty((0, 3), dtype=np.float32),
                 color=np.empty((0, 4), dtype=np.float32),
             )
+            self._flight_scatter.setData(
+                pos=np.empty((0, 3), dtype=np.float32),
+                color=np.empty((0, 4), dtype=np.float32),
+            )
         else:
             self._refresh_impacts_buffer()
 
     def add_particle_impacts(
         self, impacts: list[ParticleImpact], rgb: tuple[float, float, float]
     ) -> None:
-        """Append newly sampled particle hits to the observation screen."""
-        for impact in impacts:
+        """Queue newly sampled particles to fly from emitter through slits to the screen."""
+        half_d = (
+            self._current_result.parameters.slit_separation / 2.0
+            if self._current_result
+            else 1.0
+        )
+
+        for idx, impact in enumerate(impacts):
             p = impact.position
             alpha = max(0.35, min(1.0, 0.35 + 0.65 * impact.intensity_at_hit))
-            self._impact_points.append([p.x, p.y, p.z])
-            self._impact_colors.append([rgb[0], rgb[1], rgb[2], alpha])
-
-        if self._current_result and self._current_result.parameters.mode != SimulationMode.WAVE:
-            self._refresh_impacts_buffer()
+            # Pick slit closer to impact or randomly for quantum look
+            slit_y = -half_d if random.random() < 0.5 else half_d
+            self._in_flight.append(
+                {
+                    "target": [p.x, p.y, p.z],
+                    "slit_y": slit_y,
+                    "progress": 0.0,
+                    "speed": random.uniform(0.028, 0.045),
+                    "delay": idx * 0.008,  # stagger launch so a stream is visible
+                    "rgb": rgb,
+                    "alpha": alpha,
+                }
+            )
 
     def clear_particles(self) -> None:
-        """Remove all accumulated particle impact points from the screen."""
+        """Remove all recorded impacts and in-flight particles."""
+        self._in_flight.clear()
         self._impact_points.clear()
         self._impact_colors.clear()
         self._refresh_impacts_buffer()
+        self._flight_scatter.setData(
+            pos=np.empty((0, 3), dtype=np.float32),
+            color=np.empty((0, 4), dtype=np.float32),
+        )
 
     def _refresh_impacts_buffer(self) -> None:
         """Upload the accumulated impact points to OpenGL."""
@@ -287,11 +320,83 @@ class Viewport3D(gl.GLViewWidget):
             color=np.array(self._impact_colors, dtype=np.float32),
         )
 
+    def _step_particles(self) -> None:
+        """Advance all in-flight particles along emitter -> slit -> target trajectories."""
+        if not self._in_flight:
+            return
+
+        if self._current_result and self._current_result.parameters.mode == SimulationMode.WAVE:
+            self._flight_scatter.setData(
+                pos=np.empty((0, 3), dtype=np.float32),
+                color=np.empty((0, 4), dtype=np.float32),
+            )
+            return
+
+        still_flying: list[dict] = []
+        flight_positions: list[list[float]] = []
+        flight_colors: list[list[float]] = []
+        new_hits = False
+
+        emitter = (0.0, 0.0, -4.0)
+        split_t = 0.32  # 0..0.32: emitter -> slit, 0.32..1.0: slit -> screen
+
+        for item in self._in_flight:
+            if item["delay"] > 0.0:
+                item["delay"] -= 0.04
+                still_flying.append(item)
+                continue
+
+            item["progress"] += item["speed"]
+            t = item["progress"]
+
+            if t >= 1.0:
+                self._impact_points.append(item["target"])
+                r, g, b = item["rgb"]
+                self._impact_colors.append([r, g, b, item["alpha"]])
+                new_hits = True
+                continue
+
+            tx, ty, tz = item["target"]
+            sy = item["slit_y"]
+
+            if t < split_t:
+                u = t / split_t
+                px = emitter[0] * (1.0 - u)
+                py = emitter[1] + (sy - emitter[1]) * u
+                pz = emitter[2] + (0.0 - emitter[2]) * u
+            else:
+                u = (t - split_t) / (1.0 - split_t)
+                px = tx * u
+                py = sy + (ty - sy) * u
+                pz = tz * u
+
+            flight_positions.append([px, py, pz])
+            r, g, b = item["rgb"]
+            flight_colors.append([min(1.0, r + 0.2), min(1.0, g + 0.2), min(1.0, b + 0.2), 1.0])
+            still_flying.append(item)
+
+        self._in_flight = still_flying
+
+        if flight_positions:
+            self._flight_scatter.setData(
+                pos=np.array(flight_positions, dtype=np.float32),
+                color=np.array(flight_colors, dtype=np.float32),
+            )
+        else:
+            self._flight_scatter.setData(
+                pos=np.empty((0, 3), dtype=np.float32),
+                color=np.empty((0, 4), dtype=np.float32),
+            )
+
+        if new_hits:
+            self._refresh_impacts_buffer()
+
     def advance_phase(self, delta: float = 0.22) -> None:
-        """Advance the wave phase and redraw the propagating wave rays."""
+        """Advance the wave phase and step in-flight particle positions."""
         self._phase = (self._phase + delta) % (2.0 * math.pi)
         if self._current_result is not None:
             self._update_wave_rays(self._current_result, self._current_color)
+        self._step_particles()
 
     def set_ghost_curve_visible(self, visible: bool) -> None:
         """Toggle visibility of the classical comparison curve."""
