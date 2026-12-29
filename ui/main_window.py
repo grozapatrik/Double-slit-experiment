@@ -33,8 +33,8 @@ class MainWindow(QMainWindow):
 
 from PyQt6.QtWidgets import QHBoxLayout, QMainWindow, QWidget
 
-from gui.control_panel import ControlPanel
-from gui.viewport_3d import Viewport3D
+from ui.control_panel import ControlPanel
+from ui.viewport_3d import Viewport3D
 from services.simulation_models import SimulationParameters, SimulationResult
 from services.simulation_service import SimulationService
 
@@ -95,8 +95,8 @@ class MainWindow(QMainWindow):
 
 from PyQt6.QtWidgets import QHBoxLayout, QMainWindow, QWidget
 
-from gui.control_panel import ControlPanel
-from gui.viewport_3d import Viewport3D
+from ui.control_panel import ControlPanel
+from ui.viewport_3d import Viewport3D
 from services.simulation_models import SimulationParameters, SimulationResult
 from services.simulation_service import SimulationService
 
