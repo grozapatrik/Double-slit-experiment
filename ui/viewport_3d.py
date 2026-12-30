@@ -273,24 +273,28 @@ class Viewport3D(gl.GLViewWidget):
         self, impacts: list[ParticleImpact], rgb: tuple[float, float, float]
     ) -> None:
         """Queue newly sampled particles to fly from emitter through slits to the screen."""
-        half_d = (
-            self._current_result.parameters.slit_separation / 2.0
-            if self._current_result
-            else 1.0
-        )
+        if self._current_result:
+            half_d = self._current_result.parameters.slit_separation / 2.0
+            half_a = self._current_result.parameters.slit_width / 2.0
+        else:
+            half_d = 1.0
+            half_a = 0.15
 
         for idx, impact in enumerate(impacts):
             p = impact.position
             alpha = max(0.35, min(1.0, 0.35 + 0.65 * impact.intensity_at_hit))
-            # Pick slit closer to impact or randomly for quantum look
-            slit_y = -half_d if random.random() < 0.5 else half_d
+            slit_center_y = -half_d if random.random() < 0.5 else half_d
+            # Random position inside the actual slit opening
+            slit_y = slit_center_y + random.uniform(-half_a, half_a)
+            slit_x = random.uniform(-1.6, 1.6)
             self._in_flight.append(
                 {
                     "target": [p.x, p.y, p.z],
+                    "slit_x": slit_x,
                     "slit_y": slit_y,
                     "progress": 0.0,
                     "speed": random.uniform(0.028, 0.045),
-                    "delay": idx * 0.008,  # stagger launch so a stream is visible
+                    "delay": idx * 0.008,
                     "rgb": rgb,
                     "alpha": alpha,
                 }
@@ -357,16 +361,17 @@ class Viewport3D(gl.GLViewWidget):
                 continue
 
             tx, ty, tz = item["target"]
+            sx = item["slit_x"]
             sy = item["slit_y"]
 
             if t < split_t:
                 u = t / split_t
-                px = emitter[0] * (1.0 - u)
+                px = emitter[0] + (sx - emitter[0]) * u
                 py = emitter[1] + (sy - emitter[1]) * u
                 pz = emitter[2] + (0.0 - emitter[2]) * u
             else:
                 u = (t - split_t) / (1.0 - split_t)
-                px = tx * u
+                px = sx + (tx - sx) * u
                 py = sy + (ty - sy) * u
                 pz = tz * u
 
